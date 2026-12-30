@@ -28,5 +28,12 @@ executable('phone-cam', vala_sources, c_sources,
   include_directories : include_directories('src'),
   dependencies : [gtk4_dep, gio_dep, gst_dep, gst_sdp_dep, gst_webrtc_dep, gst_app_dep, qr_dep],
   vala_args : ['--pkg', 'posix', '--vapidir', meson.current_source_dir() / 'vapi'],
-  install : false,
+  install : true,
+)
+
+install_data('data/io.github.eexpress.PhoneCam.desktop',
+  install_dir : get_option('datadir') / 'applications',
+)
+install_data('data/icons/hicolor/scalable/apps/io.github.eexpress.PhoneCam.svg',
+  install_dir : get_option('datadir') / 'icons/hicolor/scalable/apps',
 )

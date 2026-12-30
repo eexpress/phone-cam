@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=手机相机
+Name[zh_CN]=手机相机
+Name[en]=Phone Cam
+Comment=局域网手机摄像头实时预览与录像
+Comment[zh_CN]=局域网手机摄像头实时预览与录像
+Comment[en]=LAN phone camera preview and recording
+Exec=phone-cam
+Icon=io.github.eexpress.PhoneCam
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=camera;webcam;webrtc;qr;phone;

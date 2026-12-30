@@ -15,6 +15,14 @@
 3. 连接后窗口自动切换为实时画面；点「● 录制」开始录像，「■ 停止录制」（或 `Ctrl+R`）保存到系统默认视频目录（`~/视频` 或 `~/Videos`）。手机网页也可切换前后摄像头。
 4. 点手机端「停止并断开」、直接关闭网页或离开超过约 10 秒心跳超时，都会自动收尾录像并切回二维码。新手机重新扫码会顶替旧连接。
 
+## 安装 RPM
+
+项目根目录提供本地构建好的 RPM（源码含 `phone-cam.spec`），安装后会注册到应用菜单：
+
+```bash
+sudo dnf install ./phone-cam-*.rpm
+```
+
 ## 构建
 
 依赖（Fedora 包名）：`meson`、`ninja-build`、`vala`、`gtk4-devel`、`libqrcodegen-devel`、`gstreamer1-devel`、`gstreamer1-plugins-base-devel`、`gstreamer1-plugins-bad-free-devel`、`openssl`。
