@@ -12,9 +12,9 @@
 
 ## 界面
 
-| 手机端：摄像头模式 | 手机端：麦克风模式 |
-| :---: | :---: |
-| <img src="screenshot-cam.jpg" width="320" alt="手机端摄像头模式"> | <img src="screenshot-mic.jpg" width="320" alt="手机端麦克风模式"> |
+| 电脑端：扫码与录制 | 手机端：摄像头模式 | 手机端：麦克风模式 |
+| :---: | :---: | :---: |
+| <img src="screenshot-pc.png" height="360" alt="电脑端扫码与录制界面"> | <img src="screenshot-cam.jpg" height="360" alt="手机端摄像头模式"> | <img src="screenshot-mic.jpg" height="360" alt="手机端麦克风模式"> |
 
 ## 使用
 
