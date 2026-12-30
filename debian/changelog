@@ -1,0 +1,6 @@
+phone-cam (0.1.0-1) stonking; urgency=medium
+
+  * Initial Debian/Ubuntu package for phone-cam 0.1.0.
+  * Build Fedora 45 RPM and Ubuntu 26.10 DEB in GitHub Actions containers.
+
+ -- eexpress <eexpress@163.com>  Wed, 30 Dec 2026 21:01:37 +0800

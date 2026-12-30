@@ -1,0 +1,31 @@
+Source: phone-cam
+Section: video
+Priority: optional
+Maintainer: eexpress <eexpress@163.com>
+Build-Depends: debhelper-compat (= 13),
+ meson,
+ valac,
+ pkgconf,
+ libgtk-4-dev,
+ libqrcodegen-dev,
+ libgstreamer1.0-dev,
+ libgstreamer-plugins-base1.0-dev,
+ libgstreamer-plugins-bad1.0-dev,
+ libnice-dev
+Rules-Requires-Root: no
+Homepage: https://github.com/eexpress/phone-cam
+
+Package: phone-cam
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+ gstreamer1.0-plugins-bad,
+ gstreamer1.0-plugins-good,
+ gstreamer1.0-plugins-ugly,
+ gstreamer1.0-nice,
+ gstreamer1.0-gtk4,
+ gstreamer1.0-libav,
+ openssl
+Description: LAN phone camera live preview and recorder over WebRTC
+ phone-cam shows a QR code for a local HTTPS page; scanning it from a phone
+ browser streams the phone camera to the Fedora/Ubuntu GTK4 window via
+ GStreamer WebRTC, with one-click MP4 recording to the videos directory.

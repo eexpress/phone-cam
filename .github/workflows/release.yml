@@ -1,0 +1,286 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的已有注解标签（例如 v0.1.0）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify:
+    name: 校验标签、CHANGELOG 并生成 Release 说明
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - name: 拉取并校验注解标签、提取 CHANGELOG
+        run: |
+          set -euo pipefail
+          git fetch --force origin "+refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          python3 .github/scripts/prepare_release.py \
+            --tag "$RELEASE_TAG" \
+            --check-tag-object \
+            --output release-notes.md
+
+      - name: 上传 Release 说明片段
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          retention-days: 1
+
+  build-rpm:
+    name: 在 Fedora 45 构建 RPM
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: 在 fedora:45 容器内构建并校验 RPM
+        run: |
+          set -uo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          mkdir -p out-rpm
+          rc=0
+          docker run --rm -i \
+            -e VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$GITHUB_WORKSPACE/out-rpm:/out" \
+            fedora:45 bash -euxo pipefail > build-rpm.log 2>&1 <<'RPM_CONTAINER_EOF' || rc=$?
+          dnf install -y --setopt=install_weak_deps=False \
+            git-core tar gzip patch rpm-build redhat-rpm-config rpmdevtools \
+            meson ninja-build gcc vala pkgconf-pkg-config \
+            gtk4-devel libqrcodegen-devel \
+            gstreamer1 gstreamer1-devel \
+            gstreamer1-plugins-base-devel \
+            gstreamer1-plugins-bad-free-devel \
+            openssl desktop-file-utils
+          git config --global --add safe.directory /src
+          desktop-file-validate /src/data/io.github.eexpress.PhoneCam.desktop
+          rpmdev-setuptree
+          git -C /src archive --format=tar.gz \
+            --prefix="phone-cam-${VERSION}/" \
+            -o "$HOME/rpmbuild/SOURCES/phone-cam-${VERSION}.tar.gz" HEAD
+          cp /src/phone-cam.spec "$HOME/rpmbuild/SPECS/phone-cam.spec"
+          rpmbuild -ba "$HOME/rpmbuild/SPECS/phone-cam.spec"
+          mapfile -t rpms < <(find "$HOME/rpmbuild/RPMS/x86_64" -maxdepth 1 -type f -name "phone-cam-${VERSION}-*.x86_64.rpm" | sort)
+          test "${#rpms[@]}" -eq 1
+          cp "${rpms[0]}" /out/
+          rpm -qp --info "${rpms[0]}"
+          rpm -qlp "${rpms[0]}" > /tmp/pkg-files.txt
+          grep -qxF '/usr/bin/phone-cam' /tmp/pkg-files.txt
+          dnf install -y "${rpms[0]}"
+          ldd /usr/bin/phone-cam > /tmp/ldd.txt
+          cat /tmp/ldd.txt
+          ! grep -q 'not found' /tmp/ldd.txt
+          gst-inspect-1.0 webrtcbin > /dev/null
+          gst-inspect-1.0 nicesink > /dev/null
+          rpm -ql gstreamer1-plugin-gtk4 | grep 'libgstgtk4\.so$'
+          gst-inspect-1.0 x264enc > /dev/null 2>&1 || gst-inspect-1.0 openh264enc > /dev/null
+          RPM_CONTAINER_EOF
+          tail -n 30 build-rpm.log
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "### Fedora RPM 构建失败（容器退出码 $rc）"
+              echo '```text'
+              tail -n 200 build-rpm.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            msg="$(tail -n 120 build-rpm.log | sed -e 's/%/%25/g' -e 's/\r//g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=Fedora RPM 构建失败（exit ${rc}）::${msg}"
+            mapfile -t tail_lines < <(tail -n 8 build-rpm.log)
+            for idx in "${!tail_lines[@]}"; do
+              echo "::error title=RPM-log-${idx}::${tail_lines[$idx]//'%'/'%25'}"
+            done
+            exit "$rc"
+          fi
+          ls -lh out-rpm
+
+      - name: 上传 RPM 构件
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-package
+          path: out-rpm/*.rpm
+          retention-days: 1
+
+  build-deb:
+    name: 在 Ubuntu 26.10 构建 DEB
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: 在 ubuntu:26.10 容器内构建并校验 DEB
+        run: |
+          set -uo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          mkdir -p out-deb
+          rc=0
+          docker run --rm -i \
+            -e VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$GITHUB_WORKSPACE/out-deb:/out" \
+            ubuntu:26.10 bash -euxo pipefail > build-deb.log 2>&1 <<'DEB_CONTAINER_EOF' || rc=$?
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git tar gzip xz-utils build-essential dpkg-dev \
+            debhelper-compat meson ninja-build valac pkgconf \
+            libgtk-4-dev libqrcodegen-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-bad1.0-dev libnice-dev \
+            desktop-file-utils gstreamer1.0-tools
+          git config --global --add safe.directory /src
+          mkdir -p /tmp/build-src
+          git -C /src archive HEAD | tar -x -C /tmp/build-src
+          cd /tmp/build-src
+          desktop-file-validate data/io.github.eexpress.PhoneCam.desktop
+          dpkg-buildpackage -us -uc -b
+          mapfile -t debs < <(find /tmp -maxdepth 1 -type f -name "phone-cam_${VERSION}-*_$(dpkg --print-architecture).deb" ! -name '*dbgsym*' | sort)
+          test "${#debs[@]}" -eq 1
+          cp "${debs[0]}" /out/
+          dpkg-deb --info "${debs[0]}"
+          dpkg-deb --contents "${debs[0]}" > /tmp/pkg-files.txt
+          grep -q 'usr/bin/phone-cam' /tmp/pkg-files.txt
+          apt-get install -y "${debs[0]}"
+          ldd /usr/bin/phone-cam > /tmp/ldd.txt
+          cat /tmp/ldd.txt
+          ! grep -q 'not found' /tmp/ldd.txt
+          gst-inspect-1.0 webrtcbin > /dev/null
+          gst-inspect-1.0 nicesink > /dev/null
+          dpkg -L gstreamer1.0-gtk4 | grep 'libgstgtk4\.so$'
+          gst-inspect-1.0 x264enc > /dev/null
+          DEB_CONTAINER_EOF
+          tail -n 30 build-deb.log
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "### Ubuntu DEB 构建失败（容器退出码 $rc）"
+              echo '```text'
+              tail -n 200 build-deb.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$rc"
+          fi
+          ls -lh out-deb
+
+      - name: 上传 DEB 构件
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-package
+          path: out-deb/*.deb
+          retention-days: 1
+
+  release:
+    name: 创建或更新 GitHub Release
+    needs: [build-rpm, build-deb]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 下载说明和两个云端安装包构件
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: dist/notes
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpm-package
+          path: dist/rpm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb-package
+          path: dist/deb
+
+      - name: 组装 Release 正文、校验构件并发布
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          mapfile -t rpms < <(find dist/rpm -maxdepth 1 -type f -name '*.rpm' | sort)
+          mapfile -t debs < <(find dist/deb -maxdepth 1 -type f -name '*.deb' | sort)
+          test "${#rpms[@]}" -eq 1
+          test "${#debs[@]}" -eq 1
+          [[ "$(basename "${rpms[0]}")" == phone-cam-${VERSION}-*.fc45.x86_64.rpm ]]
+          [[ "$(basename "${debs[0]}")" == phone-cam_${VERSION}-*_amd64.deb ]]
+
+          mkdir -p dist/packages
+          cp "${rpms[0]}" "${debs[0]}" dist/packages/
+          (cd dist/packages && sha256sum ./*.rpm ./*.deb > SHA256SUMS)
+
+          RPM_NAME="$(basename "${rpms[0]}")"
+          DEB_NAME="$(basename "${debs[0]}")"
+          BASE_URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}"
+          cp dist/notes/release-notes.md dist/release-notes.md
+          cat >> dist/release-notes.md <<NOTES_EOF
+
+          ---
+
+          ## 安装包（CI 云端构建）
+
+          - **Fedora 45（x86_64）**：\`phone-cam-${VERSION}-1.fc45.x86_64.rpm\`
+          - **Ubuntu 26.10（amd64）**：\`phone-cam_${VERSION}-1_amd64.deb\`
+          - \`SHA256SUMS\` 可用于下载后校验文件完整性。
+
+          ### 直接安装（复制到终端执行）
+
+          Fedora 45：
+          \`\`\`bash
+          sudo dnf install ${BASE_URL}/${RPM_NAME}
+          \`\`\`
+
+          Ubuntu 26.10：
+          \`\`\`bash
+          wget ${BASE_URL}/${DEB_NAME}
+          sudo apt install ./${DEB_NAME}
+          \`\`\`
+
+          ### 发布来源
+
+          - 标签：\`${RELEASE_TAG}\`（附注标签）
+          - 构建：GitHub Actions 分别在官方 \`fedora:45\` 与 \`ubuntu:26.10\` 容器内构建并校验
+          - 版本说明：来自 \`CHANGELOG.md\` 的 \`[${VERSION}]\` 小节
+          NOTES_EOF
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --title "phone-cam ${VERSION}" \
+              --notes-file dist/release-notes.md
+            gh release upload "$RELEASE_TAG" --clobber \
+              "dist/packages/${RPM_NAME}" \
+              "dist/packages/${DEB_NAME}" \
+              dist/packages/SHA256SUMS
+          else
+            gh release create "$RELEASE_TAG" \
+              --title "phone-cam ${VERSION}" \
+              --notes-file dist/release-notes.md \
+              --verify-tag \
+              "dist/packages/${RPM_NAME}" \
+              "dist/packages/${DEB_NAME}" \
+              dist/packages/SHA256SUMS
+          fi
+
+          gh release view "$RELEASE_TAG" --json url,tagName,name,assets

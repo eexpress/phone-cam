@@ -1,5 +1,7 @@
 # phone-cam
 
+<p align="center"><a href="https://github.com/eexpress/phone-cam/releases/latest/download/phone-cam-0.1.0-1.fc45.x86_64.rpm"><img src="https://img.shields.io/badge/RPM-Fedora%2045-blue?logo=fedora&logoColor=white" alt="RPM Fedora 45"></a> <a href="https://github.com/eexpress/phone-cam/releases/latest/download/phone-cam_0.1.0-1_amd64.deb"><img src="https://img.shields.io/badge/DEB-Ubuntu%2026.10-E95420?logo=ubuntu&logoColor=white" alt="DEB Ubuntu 26.10"></a></p>
+
 手机扫码把摄像头画面投到 Fedora 桌面：纯局域网、无需安装手机 App、不连线。Vala + GTK4 + GStreamer WebRTC（C 桥接）实现，边看边录，断开自动回到二维码。
 
 ## 界面
@@ -15,13 +17,24 @@
 3. 连接后窗口自动切换为实时画面；点「● 录制」开始录像，「■ 停止录制」（或 `Ctrl+R`）保存到系统默认视频目录（`~/视频` 或 `~/Videos`）。手机网页也可切换前后摄像头。
 4. 点手机端「停止并断开」、直接关闭网页或离开超过约 10 秒心跳超时，都会自动收尾录像并切回二维码。新手机重新扫码会顶替旧连接。
 
-## 安装 RPM
+## 下载安装
 
-项目根目录提供本地构建好的 RPM（源码含 `phone-cam.spec`），安装后会注册到应用菜单：
+安装包由 GitHub Actions 在官方 `fedora:45` 和 `ubuntu:26.10` 容器内自动构建、校验并发布到 [Releases](https://github.com/eexpress/phone-cam/releases/latest)（推送 `v*.*.*` 注解标签触发，版本与 `meson.build`、`phone-cam.spec`、`debian/changelog`、`CHANGELOG.md` 一致性由 `.github/scripts/prepare_release.py` 校验）。
+
+Fedora 45（x86_64）：
 
 ```bash
-sudo dnf install ./phone-cam-*.rpm
+sudo dnf install https://github.com/eexpress/phone-cam/releases/latest/download/phone-cam-0.1.0-1.fc45.x86_64.rpm
 ```
+
+Ubuntu 26.10（amd64）：
+
+```bash
+wget https://github.com/eexpress/phone-cam/releases/latest/download/phone-cam_0.1.0-1_amd64.deb
+sudo apt install ./phone-cam_0.1.0-1_amd64.deb
+```
+
+本地打 RPM 也可直接使用根目录的 `phone-cam.spec`。
 
 ## 构建
 
