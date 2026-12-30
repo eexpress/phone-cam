@@ -12,9 +12,9 @@
 
 ## 界面
 
-| 等待扫码 | 手机摄像头实时画面 |
+| 手机端：摄像头模式 | 手机端：麦克风模式 |
 | :---: | :---: |
-| ![扫码界面](screenshot-qr.png) | ![实时画面](screenshot-live.png) |
+| <img src="screenshot-cam.jpg" width="320" alt="手机端摄像头模式"> | <img src="screenshot-mic.jpg" width="320" alt="手机端麦克风模式"> |
 
 ## 使用
 
