@@ -36,4 +36,4 @@ meson compile -C builddir
 
 ## License
 
-MIT
+GPL-3.0
