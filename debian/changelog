@@ -1,6 +1,9 @@
-phone-cam (0.1.0-1) stonking; urgency=medium
+phone-cam-mic (0.2.0-1) stonking; urgency=medium
 
-  * Initial Debian/Ubuntu package for phone-cam 0.1.0.
-  * Build Fedora 45 RPM and Ubuntu 26.10 DEB in GitHub Actions containers.
+  * Rename project and package to phone-cam-mic; merge microphone mode from phone-mic.
+  * Phone page switches between camera and microphone without rescanning QR.
+  * Microphone mode exposes PipeWire virtual source f45mic with default-source
+    switching and restore, local monitoring, and WAV recording to Music folder.
+  * Replaces/obsoletes the old phone-cam package.
 
- -- eexpress <eexpress@163.com>  Wed, 30 Dec 2026 21:01:37 +0800
+ -- eexpress <eexpress@163.com>  Wed, 30 Dec 2026 23:05:00 +0800

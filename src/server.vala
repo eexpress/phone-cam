@@ -1,4 +1,4 @@
-namespace PhoneCam {
+namespace PhoneCamMic {
 
     public class HttpServer : GLib.Object {
         public string token;
@@ -7,7 +7,7 @@ namespace PhoneCam {
         private TlsCertificate? cert = null;
         private bool started = false;
 
-        public delegate string? OfferCallback (string offer_sdp, string cid);
+        public delegate string? OfferCallback (string offer_sdp, string cid, string mode);
         public delegate bool PingCallback (string cid);
         public delegate void StopCallback (string cid);
 
@@ -25,7 +25,7 @@ namespace PhoneCam {
         }
 
         private void ensure_certificate () throws GLib.Error {
-            string dir = Path.build_filename (Environment.get_user_data_dir (), "phone-cam");
+            string dir = Path.build_filename (Environment.get_user_data_dir (), "phone-cam-mic");
             DirUtils.create_with_parents (dir, 0700);
             string cert_path = Path.build_filename (dir, "cert.pem");
             string key_path = Path.build_filename (dir, "key.pem");
@@ -34,8 +34,8 @@ namespace PhoneCam {
                 !FileUtils.test (key_path, FileTest.EXISTS)) {
                 string cmd = "openssl req -x509 -newkey rsa:2048 -sha256 -nodes " +
                              "-keyout '" + key_path + "' -out '" + cert_path + "' " +
-                             "-days 3650 -subj '/CN=phone-cam' " +
-                             "-addext subjectAltName=DNS:phone-cam";
+                             "-days 3650 -subj '/CN=phone-cam-mic' " +
+                             "-addext subjectAltName=DNS:phone-cam-mic";
                 int status = 0;
                 if (!Process.spawn_command_line_sync (cmd, null, null, out status) ||
                     Process.exit_status (status) != 0) {
@@ -48,7 +48,21 @@ namespace PhoneCam {
         public void start () throws Error {
             ensure_certificate ();
             service = new ThreadedSocketService (16);
-            service.add_inet_port (port, null);
+            bool bound = false;
+            GLib.Error? last_err = null;
+            for (int p = (int) port; p < (int) port + 10; p++) {
+                try {
+                    service.add_inet_port ((uint16) p, null);
+                    port = (uint16) p;
+                    bound = true;
+                    break;
+                } catch (GLib.Error e) {
+                    last_err = e;
+                }
+            }
+            if (!bound) {
+                throw last_err ?? new IOError.FAILED ("无可用监听端口");
+            }
             service.run.connect ((conn, source_object) => {
                 handle_connection (conn);
                 return true;
@@ -158,6 +172,7 @@ namespace PhoneCam {
                     send_response (outs, 200, "text/html; charset=utf-8", build_page (token));
                 } else if (method == "POST" && path == "/offer") {
                     string cid = param_from (query, "cid");
+                    string mode = param_from (query, "mode");
                     string? sdp = extract_json_string (body_str, "sdp");
                     if (sdp == null || !sdp.strip ().has_prefix ("v=0")) {
                         send_response (outs, 400, "text/plain", "invalid json sdp");
@@ -165,7 +180,7 @@ namespace PhoneCam {
                         return;
                     }
                     if (on_offer != null) {
-                        string? ans = on_offer (sdp, cid);
+                        string? ans = on_offer (sdp, cid, mode);
                         if (ans != null) {
                             string esc = json_escape (ans);
                             send_response (outs, 200, "application/json",

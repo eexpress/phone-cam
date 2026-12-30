@@ -1,4 +1,9 @@
+#define _GNU_SOURCE
 #include "webrtc_c.h"
+
+#include <fcntl.h>
+#include <unistd.h>
+#include <math.h>
 
 #include <gst/sdp/sdp.h>
 #include <gst/app/app.h>
@@ -19,7 +24,7 @@ set_err (char **error_msg, const char *msg) {
 }
 
 char *
-phone_cam_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
+phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
     GstSDPMessage *sdp = NULL;
     if (gst_sdp_message_new (&sdp) != GST_SDP_OK || sdp == NULL) {
         set_err (error_msg, "sdp new failed");
@@ -114,19 +119,147 @@ phone_cam_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **err
     return out;
 }
 
-GstSample *phone_cam_sink_pull_sample (GstElement *appsink) {
+GstSample *phone_cam_mic_sink_pull_sample (GstElement *appsink) {
     return gst_app_sink_pull_sample (GST_APP_SINK (appsink));
 }
 
-GstFlowReturn phone_cam_src_push_buffer (GstElement *appsrc, GstBuffer *buf) {
+GstFlowReturn phone_cam_mic_src_push_buffer (GstElement *appsrc, GstBuffer *buf) {
     if (appsrc == NULL || buf == NULL) {
         return GST_FLOW_ERROR;
     }
     return gst_app_src_push_buffer (GST_APP_SRC (appsrc), gst_buffer_copy (buf));
 }
 
-void phone_cam_src_end_of_stream (GstElement *appsrc) {
+void phone_cam_mic_src_end_of_stream (GstElement *appsrc) {
     if (appsrc != NULL) {
         gst_app_src_end_of_stream (GST_APP_SRC (appsrc));
     }
+}
+
+int
+phone_cam_mic_fifo_open (const char *path) {
+    int fd = open (path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    if (fd >= 0) {
+#ifdef F_SETPIPE_SZ
+        (void) fcntl (fd, F_SETPIPE_SZ, 16384);
+#endif
+    }
+    return fd;
+}
+
+void
+phone_cam_mic_fifo_close (int fd) {
+    if (fd >= 0) {
+        close (fd);
+    }
+}
+
+static void
+write_le16 (unsigned char *p, unsigned short v) {
+    p[0] = (unsigned char) (v & 0xff);
+    p[1] = (unsigned char) ((v >> 8) & 0xff);
+}
+
+static void
+write_le32 (unsigned char *p, unsigned int v) {
+    p[0] = (unsigned char) (v & 0xff);
+    p[1] = (unsigned char) ((v >> 8) & 0xff);
+    p[2] = (unsigned char) ((v >> 16) & 0xff);
+    p[3] = (unsigned char) ((v >> 24) & 0xff);
+}
+
+static void
+write_all_regular (int fd, const void *data, size_t size) {
+    const unsigned char *p = (const unsigned char *) data;
+    size_t off = 0;
+    while (off < size) {
+        ssize_t n = write (fd, p + off, size - off);
+        if (n > 0) {
+            off += (size_t) n;
+        } else {
+            break;
+        }
+    }
+}
+
+int
+phone_cam_mic_wav_open (const char *path) {
+    int fd = open (path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        return -1;
+    }
+    unsigned char hdr[44] = { 0 };
+    memcpy (hdr + 0, "RIFF", 4);
+    write_le32 (hdr + 4, 36);
+    memcpy (hdr + 8, "WAVEfmt ", 8);
+    write_le32 (hdr + 16, 16);
+    write_le16 (hdr + 20, 1);       /* PCM */
+    write_le16 (hdr + 22, 1);       /* mono */
+    write_le32 (hdr + 24, 48000);
+    write_le32 (hdr + 28, 96000);   /* byte rate */
+    write_le16 (hdr + 32, 2);       /* block align */
+    write_le16 (hdr + 34, 16);      /* bits */
+    memcpy (hdr + 36, "data", 4);
+    write_le32 (hdr + 40, 0);
+    if (write (fd, hdr, sizeof (hdr)) != (ssize_t) sizeof (hdr)) {
+        close (fd);
+        return -1;
+    }
+    return fd;
+}
+
+void
+phone_cam_mic_wav_close (int fd) {
+    if (fd < 0) {
+        return;
+    }
+    off_t end = lseek (fd, 0, SEEK_END);
+    if (end >= 44) {
+        unsigned int data_size = (unsigned int) (end - 44);
+        unsigned char sz[4];
+        write_le32 (sz, (unsigned int) (36 + data_size));
+        (void) pwrite (fd, sz, 4, 4);
+        write_le32 (sz, data_size);
+        (void) pwrite (fd, sz, 4, 40);
+    }
+    close (fd);
+}
+
+double
+phone_cam_mic_pull_and_write (int fd, GstElement *appsink, int rec_fd) {
+    if (appsink == NULL) {
+        return -1.0;
+    }
+    GstSample *sample = gst_app_sink_pull_sample (GST_APP_SINK (appsink));
+    if (sample == NULL) {
+        return -1.0;
+    }
+
+    double rms = 0.0;
+    GstBuffer *buf = gst_sample_get_buffer (sample);
+    if (buf != NULL) {
+        GstMapInfo map;
+        if (gst_buffer_map (buf, &map, GST_MAP_READ)) {
+            if (fd >= 0 && map.size > 0) {
+                ssize_t unused = write (fd, map.data, map.size);
+                (void) unused;
+            }
+            if (rec_fd >= 0 && map.size > 0) {
+                write_all_regular (rec_fd, map.data, map.size);
+            }
+            size_t n = map.size / sizeof (int16_t);
+            const int16_t *s16 = (const int16_t *) map.data;
+            double acc = 0.0;
+            for (size_t i = 0; i < n; i++) {
+                double v = (double) s16[i] / 32768.0;
+                acc += v * v;
+            }
+            if (n > 0) {
+                rms = sqrt (acc / (double) n);
+            }
+            gst_buffer_unmap (buf, &map);
+        }
+    }
+    gst_sample_unref (sample);
+    return rms;
 }

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=手机相机与麦克风
+Name[zh_CN]=手机相机与麦克风
+Name[en]=Phone Cam & Mic
+Comment=手机做电脑的虚拟摄像头和虚拟麦克风 / Use your phone as your computer's virtual camera and virtual microphone
+Comment[zh_CN]=手机做电脑的虚拟摄像头和虚拟麦克风
+Comment[en]=Use your phone as your computer's virtual camera and virtual microphone
+Exec=phone-cam-mic
+Icon=io.github.eexpress.PhoneCamMic
+Terminal=false
+Categories=AudioVideo;
+Keywords=camera;microphone;webcam;webrtc;pipewire;qr;phone;
