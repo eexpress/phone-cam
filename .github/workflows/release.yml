@@ -88,9 +88,9 @@ jobs:
           cp "${rpms[0]}" /out/
           rpm -qp --info "${rpms[0]}"
           rpm -qlp "${rpms[0]}" > /tmp/pkg-files.txt
-          grep -qxF '/usr/bin/phonekit' /tmp/pkg-files.txt
+          grep -qxF '/usr/bin/phone-kit' /tmp/pkg-files.txt
           dnf install -y "${rpms[0]}"
-          ldd /usr/bin/phonekit > /tmp/ldd.txt
+          ldd /usr/bin/phone-kit > /tmp/ldd.txt
           cat /tmp/ldd.txt
           ! grep -q 'not found' /tmp/ldd.txt
           gst-inspect-1.0 webrtcbin > /dev/null
@@ -167,9 +167,9 @@ jobs:
           cp "${debs[0]}" /out/
           dpkg-deb --info "${debs[0]}"
           dpkg-deb --contents "${debs[0]}" > /tmp/pkg-files.txt
-          grep -q 'usr/bin/phonekit' /tmp/pkg-files.txt
+          grep -q 'usr/bin/phone-kit' /tmp/pkg-files.txt
           apt-get install -y "${debs[0]}"
-          ldd /usr/bin/phonekit > /tmp/ldd.txt
+          ldd /usr/bin/phone-kit > /tmp/ldd.txt
           cat /tmp/ldd.txt
           ! grep -q 'not found' /tmp/ldd.txt
           gst-inspect-1.0 webrtcbin > /dev/null

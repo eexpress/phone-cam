@@ -2,7 +2,7 @@
 
 ## [0.3.1] - 2026-12-31
 
-- 项目整体更名为 **phone-kit**：仓库/目录、meson project、RPM/DEB 包名、可执行文件 `phonekit`、App ID `io.github.eexpress.PhoneKit`、desktop 与图标文件名、udev 规则 `70-phonekit-uinput.rules` 全部统一。
+- 项目整体更名为 **phone-kit**：仓库/目录、meson project、RPM/DEB 包名、可执行文件 `phone-kit`、App ID `io.github.eexpress.PhoneKit`、desktop 与图标文件名、udev 规则 `70-phone-kit-uinput.rules` 全部统一。
 - 虚拟设备内部名改为 `phone_kit_in` / `phone_kit_out`，声音设置里显示为「虚拟麦克风（phone-kit）」「虚拟耳机（phone-kit）」；启动时顺带清理历史遗留的 `f45mic` / `phone_cam_mic` / `phone_cam_mic_in` / `phone_cam_mic_out` 模块。
 - 调试环境变量改为 `PHONE_KIT_PRINT_URL` / `PHONE_KIT_DEBUG`；录音、拍照、录像文件名前缀改为 `phone-kit-*`。
 - RPM 声明 `Provides/Obsoletes: phone-cam-mic`，升级时自动替换旧包。

@@ -55,14 +55,14 @@ Use your phone as your computer's virtual camera, microphone, touchpad and headp
 %meson_install
 
 %files
-%{_bindir}/phonekit
+%{_bindir}/phone-kit
 %{_datadir}/applications/io.github.eexpress.PhoneKit.desktop
 %{_datadir}/icons/hicolor/scalable/apps/io.github.eexpress.PhoneKit.svg
-%{_prefix}/lib/udev/rules.d/70-phonekit-uinput.rules
+%{_prefix}/lib/udev/rules.d/70-phone-kit-uinput.rules
 
 %changelog
 * Thu Dec 31 2026 eexpress - 0.3.1-1
-- 项目更名为 phone-kit：包名 phone-kit、可执行文件 phonekit、App ID io.github.eexpress.PhoneKit
+- 项目更名为 phone-kit：包名 phone-kit、可执行文件 phone-kit、App ID io.github.eexpress.PhoneKit
 - 虚拟设备内部名改为 phone_kit_in / phone_kit_out，描述改为「虚拟麦克风（phone-kit）」「虚拟耳机（phone-kit）」，启动时清理旧名
 - 声明 Provides/Obsoletes phone-cam-mic，升级自动替换旧包
 * Thu Dec 31 2026 eexpress - 0.3.0-1

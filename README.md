@@ -20,7 +20,7 @@
 
 ## 使用
 
-1. 电脑和手机处于同一局域网，运行 `phonekit` 后用浏览器扫描二维码。
+1. 电脑和手机处于同一局域网，运行 `phone-kit` 后用浏览器扫描二维码。
 2. 首次打开提示自签名 HTTPS 证书风险，选择「高级 / 继续访问」，允许对应的摄像头或麦克风权限。
 3. 手机网页顶部有 **📷 摄像头**、**🎙️ 麦克风**、**🖱️ 触摸板** 和 **🎧 耳机** 四个按钮，默认进入摄像头模式；连接后随时可以点别的按钮直接切换，无需重新扫码。
 4. 录制统一用窗口底部的「● 录制 / ■ 停止录制」或 `Ctrl+R`：
@@ -50,10 +50,10 @@ pulsesrc(device=phone_kit_out.monitor) → queue → audioconvert → audioresam
 
 触摸板模式不经过 WebRTC：网页用 `wss://` 上的 WebSocket 长连接推送 `m`（相对位移）/ `b`（按键按下松开）/ `c`（单击）/ `s`（滚轮）四类紧凑文本指令，电脑端解析后写入 `/dev/uinput` 创建的虚拟指针设备「`phone-kit touchpad`」（`EV_REL` 的 X/Y/WHEEL 加 `BTN_LEFT/RIGHT/MIDDLE`）。断开、超时或退出时会松开所有按住的键并销毁设备，避免光标卡在拖拽状态。
 
-需要 `/dev/uinput` 对当前用户可写，仓库自带 udev 规则 `data/70-phonekit-uinput.rules`（安装包会放到 `/usr/lib/udev/rules.d/`）。手动运行时若提示 `/dev/uinput` 不可写：
+需要 `/dev/uinput` 对当前用户可写，仓库自带 udev 规则 `data/70-phone-kit-uinput.rules`（安装包会放到 `/usr/lib/udev/rules.d/`）。手动运行时若提示 `/dev/uinput` 不可写：
 
 ```bash
-sudo cp data/70-phonekit-uinput.rules /etc/udev/rules.d/
+sudo cp data/70-phone-kit-uinput.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput --action=add
 ```
 
@@ -87,13 +87,13 @@ sudo apt install ./phone-kit_0.3.1-1_amd64.deb
 ```bash
 meson setup builddir
 meson compile -C builddir
-./builddir/phonekit
+./builddir/phone-kit
 ```
 
 无手机自测虚拟麦链路（输出 6 秒 1 kHz 测试音后自动卸载退出）：
 
 ```bash
-./builddir/phonekit --self-test-tone
+./builddir/phone-kit --self-test-tone
 ```
 
 调试环境变量：`PHONE_KIT_PRINT_URL=1`（stdout 输出带 token 的完整 URL）、`PHONE_KIT_DEBUG=1`（stderr 输出调试日志）。

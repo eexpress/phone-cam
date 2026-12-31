@@ -29,7 +29,7 @@ c_sources = files(
   'src/webrtc_c.c',
 )
 
-executable('phonekit', vala_sources, c_sources,
+executable('phone-kit', vala_sources, c_sources,
   include_directories : include_directories('src'),
   dependencies : [gtk4_dep, gio_dep, gst_dep, gst_sdp_dep, gst_webrtc_dep, gst_app_dep, qr_dep, m_dep],
   vala_args : ['--pkg', 'posix', '--vapidir', meson.current_source_dir() / 'vapi'],
@@ -43,6 +43,6 @@ install_data('data/icons/hicolor/scalable/apps/io.github.eexpress.PhoneKit.svg',
   install_dir : get_option('datadir') / 'icons/hicolor/scalable/apps',
 )
 
-install_data('data/70-phonekit-uinput.rules',
+install_data('data/70-phone-kit-uinput.rules',
   install_dir : get_option('prefix') / 'lib' / 'udev' / 'rules.d',
 )
