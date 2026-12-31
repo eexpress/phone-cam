@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=手机套件
+Name[zh_CN]=手机套件
+Name[en]=Phone Kit
+Comment=手机做电脑的虚拟摄像头、麦克风、触摸板和耳机 / Use your phone as your computer's camera, microphone, touchpad and headphones
+Comment[zh_CN]=手机做电脑的虚拟摄像头、麦克风、触摸板和耳机
+Comment[en]=Use your phone as your computer's camera, microphone, touchpad and headphones
+Exec=phonekit
+Icon=io.github.eexpress.PhoneKit
+Terminal=false
+Categories=AudioVideo;
+Keywords=camera;microphone;touchpad;headphones;webcam;webrtc;pipewire;qr;phone;

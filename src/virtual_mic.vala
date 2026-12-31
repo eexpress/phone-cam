@@ -1,7 +1,7 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public class VirtualMic : GLib.Object {
-        public const string SOURCE_NAME = "phone_cam_mic_in";
+        public const string SOURCE_NAME = "phone_kit_in";
         /* 实例名默认与常量一致；自测会改成 xxx_selftest，避免卸载正在运行的主程序模块 */
         public string source_name { get; set; default = SOURCE_NAME; }
 
@@ -41,7 +41,8 @@ namespace PhoneCamMic {
                 bool match = false;
                 foreach (string token in row.replace ("\t", " ").split (" ")) {
                     string tk = token.strip ();
-                    if (tk == "source_name=" + source_name || tk == "source_name=f45mic") {
+                    if (tk == "source_name=" + source_name || tk == "source_name=f45mic"
+                        || tk == "source_name=phone_cam_mic" || tk == "source_name=phone_cam_mic_in") {
                         match = true;
                         break;
                     }
@@ -94,7 +95,7 @@ namespace PhoneCamMic {
             if (base_dir == null || base_dir == "") {
                 base_dir = "/tmp";
             }
-            string dir = Path.build_filename (base_dir, "phone-cam-mic");
+            string dir = Path.build_filename (base_dir, "phone-kit");
             DirUtils.create_with_parents (dir, 0700);
             fifo_path = Path.build_filename (dir, source_name + ".pcm");
 
@@ -119,7 +120,7 @@ namespace PhoneCamMic {
                 }
             }
 
-            string desc_prop = "device.description=虚拟麦克风（phone-cam-mic）";
+            string desc_prop = "device.description=虚拟麦克风（phone-kit）";
             string[] load_args = {
                 "load-module", "module-pipe-source",
                 "source_name=" + source_name,

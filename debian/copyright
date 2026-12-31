@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: phone-cam-mic
-Source: https://github.com/eexpress/phone-cam-mic
+Upstream-Name: phone-kit
+Source: https://github.com/eexpress/phone-kit
 
 Files: *
 Copyright: 2026 eexpress

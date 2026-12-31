@@ -1,4 +1,4 @@
-Source: phone-cam-mic
+Source: phone-kit
 Section: video
 Priority: optional
 Maintainer: eexpress <eexpress@163.com>
@@ -13,9 +13,9 @@ Build-Depends: debhelper-compat (= 13),
  libgstreamer-plugins-bad1.0-dev,
  libnice-dev
 Rules-Requires-Root: no
-Homepage: https://github.com/eexpress/phone-cam-mic
+Homepage: https://github.com/eexpress/phone-kit
 
-Package: phone-cam-mic
+Package: phone-kit
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends},
  gstreamer1.0-plugins-bad,
@@ -29,12 +29,14 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
  pipewire-pulse,
  pulseaudio-utils,
  pipewire-bin
-Breaks: phone-cam
-Replaces: phone-cam
-Provides: phone-cam
-Description: Use your phone as your computer's virtual camera and virtual microphone
- phone-cam-mic serves a QR-linked local HTTPS page on which the phone browser
- can switch between camera mode (live preview and MP4 recording) and microphone
- mode (48 kHz mono PCM into PipeWire module-pipe-source f45mic, with local
- monitor and WAV recording) without rescanning. The phone-cam-mic package
- obsoletes and replaces the older phone-cam package.
+Breaks: phone-cam, phone-cam-mic
+Replaces: phone-cam, phone-cam-mic
+Provides: phone-cam, phone-cam-mic
+Description: Use your phone as your computer's camera, microphone, touchpad and headphones
+ phone-kit serves a QR-linked local HTTPS page on which the phone browser
+ can switch between four modes without rescanning: camera (live preview, JPEG
+ snapshots and MP4 recording), microphone (48 kHz mono PCM into the PipeWire
+ pipe-source phone_kit_in, with a mute switch, local monitor and WAV recording),
+ touchpad (via /dev/uinput) and headphones (system audio streamed to the phone,
+ output switchable between phone_kit_out and the original device). The phone-kit
+ package obsoletes and replaces the older phone-cam and phone-cam-mic packages.

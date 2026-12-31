@@ -1,12 +1,12 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public static void dbg (string msg) {
-        if (Environment.get_variable ("PHONE_CAM_MIC_DEBUG") != null) {
-            printerr ("[phone-cam-mic %lld] %s\n", GLib.get_monotonic_time () / 1000, msg);
+        if (Environment.get_variable ("PHONE_KIT_DEBUG") != null) {
+            printerr ("[phone-kit %lld] %s\n", GLib.get_monotonic_time () / 1000, msg);
         }
     }
 
-    public class PhoneCamMicWindow : Gtk.ApplicationWindow {
+    public class PhoneKitWindow : Gtk.ApplicationWindow {
         private Gtk.Application app;
         private Gtk.Stack stack;
         private Gtk.Picture picture;
@@ -68,8 +68,8 @@ namespace PhoneCamMic {
         private string rec_path = "";
         private Gst.Caps? last_sample_caps = null;
 
-        public PhoneCamMicWindow (Gtk.Application application) {
-            Object (application: application, title: "Phone Cam & Mic");
+        public PhoneKitWindow (Gtk.Application application) {
+            Object (application: application, title: "Phone Kit");
             this.app = application;
             session_lock = Mutex ();
             rec_mutex = Mutex ();
@@ -137,7 +137,7 @@ namespace PhoneCamMic {
             icon.set_pixel_size (92);
             mic_box.append (icon);
 
-            var target_label = new Gtk.Label ("输出到<b>虚拟麦克风（phone-cam-mic）</b>\n48 kHz · 单声道 · S16LE");
+            var target_label = new Gtk.Label ("输出到<b>虚拟麦克风（phone-kit）</b>\n48 kHz · 单声道 · S16LE");
             target_label.use_markup = true;
             target_label.set_justify (Gtk.Justification.CENTER);
             target_label.set_wrap (true);
@@ -208,7 +208,7 @@ namespace PhoneCamMic {
 
             var ear_title = new Gtk.Label (
                 "<b>手机正在当耳机用</b>\n\n电脑上播放的声音会实时送到手机\n" +
-                "手机端可调音量，戴耳机听更清楚\n\n已切换到虚拟耳机（phone-cam-mic）");
+                "手机端可调音量，戴耳机听更清楚\n\n已切换到虚拟耳机（phone-kit）");
             ear_title.use_markup = true;
             ear_title.set_justify (Gtk.Justification.CENTER);
             ear_title.set_wrap (true);
@@ -251,7 +251,7 @@ namespace PhoneCamMic {
             try {
                 vmic.start ();
                 vmic_ok = true;
-                fifo_fd = PhoneCamMic.fifo_open (vmic.fifo_path);
+                fifo_fd = PhoneKit.fifo_open (vmic.fifo_path);
                 if (fifo_fd < 0) {
                     throw new IOError.FAILED ("无法打开音频管道 FIFO");
                 }
@@ -285,7 +285,7 @@ namespace PhoneCamMic {
                 status_label.set_text ("HTTPS 服务启动失败: " + e.message);
             }
 
-            if (Environment.get_variable ("PHONE_CAM_MIC_PRINT_URL") != null) {
+            if (Environment.get_variable ("PHONE_KIT_PRINT_URL") != null) {
                 print (url + "\n");
                 stdout.flush ();
             }
@@ -378,8 +378,8 @@ namespace PhoneCamMic {
                 }
             }
 
-            string pipe_name = mode == "audio" ? "phone-cam-mic-audio"
-                             : (mode == "ear" ? "phone-cam-mic-ear" : "phone-cam-mic-video");
+            string pipe_name = mode == "audio" ? "phone-kit-audio"
+                             : (mode == "ear" ? "phone-kit-ear" : "phone-kit-video");
             var pl = new Gst.Pipeline (pipe_name);
             var w = Gst.ElementFactory.make ("webrtcbin", "web");
             if (w == null) {
@@ -432,7 +432,7 @@ namespace PhoneCamMic {
             pl.set_state (Gst.State.PLAYING);
 
             string? err = null;
-            string? answer = PhoneCamMic.answer_offer_ex (w, offer_sdp, mode == "ear", out err);
+            string? answer = PhoneKit.answer_offer_ex (w, offer_sdp, mode == "ear", out err);
             if (answer == null) {
                 teardown_internal ("");
                 session_lock.unlock ();
@@ -530,7 +530,7 @@ namespace PhoneCamMic {
 
             var app_sink = (Gst.App.Sink) sink_rec;
             app_sink.new_sample.connect ((s) => {
-                var sample = PhoneCamMic.sink_pull_sample (sink_rec);
+                var sample = PhoneKit.sink_pull_sample (sink_rec);
                 if (sample != null) {
                     if (!photo_warm_started) {
                         photo_warm_started = true;
@@ -682,7 +682,7 @@ namespace PhoneCamMic {
             var app_sink = (Gst.App.Sink) sink;
             app_sink.new_sample.connect ((unused_arg) => {
                 rec_mutex.lock ();
-                double rms = PhoneCamMic.pull_and_write (fifo_fd, app_sink, rec_fd);
+                double rms = PhoneKit.pull_and_write (fifo_fd, app_sink, rec_fd);
                 rec_mutex.unlock ();
                 if (rms >= 0.0) {
                     latest_rms = rms;
@@ -1079,7 +1079,7 @@ namespace PhoneCamMic {
                 update_status ("等待手机麦克风声音（静音或暂停中）");
             } else if (!silent && audio_idle_shown) {
                 audio_idle_shown = false;
-                update_status ("正在通过虚拟麦克风（phone-cam-mic）输出声音");
+                update_status ("正在通过虚拟麦克风（phone-kit）输出声音");
             }
             return true;
         }
@@ -1249,12 +1249,12 @@ namespace PhoneCamMic {
                 return;
             }
 
-            var ok_push = PhoneCamMic.src_push_buffer (photo_src, buf);
+            var ok_push = PhoneKit.src_push_buffer (photo_src, buf);
             var jpeg = ((Gst.App.Sink) photo_out).try_pull_sample ((Gst.ClockTime) (2 * GLib.TimeSpan.SECOND));
             if (jpeg == null) {
                 /* 兜底：发 EOS 逼 jpegenc 吐帧；发过 EOS 后这条管线不能复用，销毁下次重建 */
                 dbg ("photo: pull 失败（push=" + ok_push.to_string () + "），改用 EOS 兜底");
-                PhoneCamMic.src_end_of_stream (photo_src);
+                PhoneKit.src_end_of_stream (photo_src);
                 jpeg = ((Gst.App.Sink) photo_out).try_pull_sample ((Gst.ClockTime) (2 * GLib.TimeSpan.SECOND));
                 photo_pipe_destroy ();
             }
@@ -1274,10 +1274,10 @@ namespace PhoneCamMic {
             }
             DirUtils.create_with_parents (dir_s, 0755);
             string stamp = new DateTime.now_local ().format ("%Y%m%d-%H%M%S");
-            string path = Path.build_filename (dir_s, "phone-cam-mic-" + stamp + ".jpg");
+            string path = Path.build_filename (dir_s, "phone-kit-" + stamp + ".jpg");
             int n = 2;
             while (FileUtils.test (path, FileTest.EXISTS)) {
-                path = Path.build_filename (dir_s, "phone-cam-mic-" + stamp + "-" + n.to_string () + ".jpg");
+                path = Path.build_filename (dir_s, "phone-kit-" + stamp + "-" + n.to_string () + ".jpg");
                 n++;
             }
 
@@ -1345,13 +1345,13 @@ namespace PhoneCamMic {
             }
             DirUtils.create_with_parents (dir, 0755);
             string stamp = new DateTime.now_local ().format ("%Y%m%d-%H%M%S");
-            string path = Path.build_filename (dir, "phone-cam-mic-" + stamp + ".wav");
+            string path = Path.build_filename (dir, "phone-kit-" + stamp + ".wav");
             int n = 2;
             while (FileUtils.test (path, FileTest.EXISTS)) {
-                path = Path.build_filename (dir, "phone-cam-mic-" + stamp + "-" + n.to_string () + ".wav");
+                path = Path.build_filename (dir, "phone-kit-" + stamp + "-" + n.to_string () + ".wav");
                 n++;
             }
-            int fd = PhoneCamMic.wav_open (path);
+            int fd = PhoneKit.wav_open (path);
             if (fd < 0) {
                 update_status ("无法创建录音文件: " + path);
                 return;
@@ -1373,7 +1373,7 @@ namespace PhoneCamMic {
             rec_path = "";
             rec_mutex.unlock ();
             if (fd >= 0) {
-                PhoneCamMic.wav_close (fd);
+                PhoneKit.wav_close (fd);
                 return path;
             }
             return "";
@@ -1462,7 +1462,7 @@ namespace PhoneCamMic {
             server.stop ();
             pad.close ();
             if (fifo_fd >= 0) {
-                PhoneCamMic.fifo_close (fifo_fd);
+                PhoneKit.fifo_close (fifo_fd);
                 fifo_fd = -1;
             }
             vmic.stop ();
@@ -1476,11 +1476,11 @@ namespace PhoneCamMic {
         }
     }
 
-    public class PhoneCamMicApp : Gtk.Application {
-        public PhoneCamMicWindow? win = null;
+    public class PhoneKitApp : Gtk.Application {
+        public PhoneKitWindow? win = null;
 
-        public PhoneCamMicApp () {
-            Object (application_id: "io.github.eexpress.PhoneCamMic",
+        public PhoneKitApp () {
+            Object (application_id: "io.github.eexpress.PhoneKit",
                     flags: ApplicationFlags.DEFAULT_FLAGS);
         }
 
@@ -1491,7 +1491,7 @@ namespace PhoneCamMic {
 
         protected override void activate () {
             if (win == null) {
-                win = new PhoneCamMicWindow (this);
+                win = new PhoneKitWindow (this);
             }
             win.present ();
         }
@@ -1507,7 +1507,7 @@ namespace PhoneCamMic {
 
     private static int run_self_test_tone () {
         VirtualMic vmic = new VirtualMic ();
-        /* 自测用独立源名：不能复用主程序的 phone_cam_mic_in，否则会把它卸载掉 */
+        /* 自测用独立源名：不能复用主程序的 phone_kit_in，否则会把它卸载掉 */
         vmic.source_name = VirtualMic.SOURCE_NAME + "_selftest";
         try {
             vmic.start ();
@@ -1515,7 +1515,7 @@ namespace PhoneCamMic {
             printerr ("self-test virtual mic failed: %s\n", e.message);
             return 1;
         }
-        int fd = PhoneCamMic.fifo_open (vmic.fifo_path);
+        int fd = PhoneKit.fifo_open (vmic.fifo_path);
         if (fd < 0) {
             vmic.stop ();
             printerr ("self-test fifo open failed\n");
@@ -1548,7 +1548,7 @@ namespace PhoneCamMic {
 
         var app_sink = (Gst.App.Sink) sink;
         app_sink.new_sample.connect ((unused_arg) => {
-            PhoneCamMic.pull_and_write (fd, app_sink, -1);
+            PhoneKit.pull_and_write (fd, app_sink, -1);
             return Gst.FlowReturn.OK;
         });
 
@@ -1563,7 +1563,7 @@ namespace PhoneCamMic {
         loop.run ();
 
         pl.set_state (Gst.State.NULL);
-        PhoneCamMic.fifo_close (fd);
+        PhoneKit.fifo_close (fd);
         vmic.stop ();
         print ("SELF_TEST_DONE\n");
         return 0;
@@ -1594,7 +1594,7 @@ namespace PhoneCamMic {
                 return run_self_test_tone ();
             }
         }
-        var app = new PhoneCamMic.PhoneCamMicApp ();
+        var app = new PhoneKit.PhoneKitApp ();
         GLib.Unix.signal_add (Posix.Signal.TERM, () => { app.shutdown_app (); return false; });
         GLib.Unix.signal_add (Posix.Signal.INT, () => { app.shutdown_app (); return false; });
         return app.run (args);

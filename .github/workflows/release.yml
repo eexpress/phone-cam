@@ -76,21 +76,21 @@ jobs:
             gstreamer1-plugins-bad-free-devel \
             openssl desktop-file-utils
           git config --global --add safe.directory /src
-          desktop-file-validate /src/data/io.github.eexpress.PhoneCamMic.desktop
+          desktop-file-validate /src/data/io.github.eexpress.PhoneKit.desktop
           rpmdev-setuptree
           git -C /src archive --format=tar.gz \
-            --prefix="phone-cam-mic-${VERSION}/" \
-            -o "$HOME/rpmbuild/SOURCES/phone-cam-mic-${VERSION}.tar.gz" HEAD
-          cp /src/phone-cam-mic.spec "$HOME/rpmbuild/SPECS/phone-cam-mic.spec"
-          rpmbuild -ba "$HOME/rpmbuild/SPECS/phone-cam-mic.spec"
-          mapfile -t rpms < <(find "$HOME/rpmbuild/RPMS/x86_64" -maxdepth 1 -type f -name "phone-cam-mic-${VERSION}-*.x86_64.rpm" | sort)
+            --prefix="phone-kit-${VERSION}/" \
+            -o "$HOME/rpmbuild/SOURCES/phone-kit-${VERSION}.tar.gz" HEAD
+          cp /src/phone-kit.spec "$HOME/rpmbuild/SPECS/phone-kit.spec"
+          rpmbuild -ba "$HOME/rpmbuild/SPECS/phone-kit.spec"
+          mapfile -t rpms < <(find "$HOME/rpmbuild/RPMS/x86_64" -maxdepth 1 -type f -name "phone-kit-${VERSION}-*.x86_64.rpm" | sort)
           test "${#rpms[@]}" -eq 1
           cp "${rpms[0]}" /out/
           rpm -qp --info "${rpms[0]}"
           rpm -qlp "${rpms[0]}" > /tmp/pkg-files.txt
-          grep -qxF '/usr/bin/phone-cam-mic' /tmp/pkg-files.txt
+          grep -qxF '/usr/bin/phonekit' /tmp/pkg-files.txt
           dnf install -y "${rpms[0]}"
-          ldd /usr/bin/phone-cam-mic > /tmp/ldd.txt
+          ldd /usr/bin/phonekit > /tmp/ldd.txt
           cat /tmp/ldd.txt
           ! grep -q 'not found' /tmp/ldd.txt
           gst-inspect-1.0 webrtcbin > /dev/null
@@ -160,16 +160,16 @@ jobs:
           mkdir -p /tmp/build-src
           git -C /src archive HEAD | tar -x -C /tmp/build-src
           cd /tmp/build-src
-          desktop-file-validate data/io.github.eexpress.PhoneCamMic.desktop
+          desktop-file-validate data/io.github.eexpress.PhoneKit.desktop
           dpkg-buildpackage -us -uc -b
-          mapfile -t debs < <(find /tmp -maxdepth 1 -type f -name "phone-cam-mic_${VERSION}-*_$(dpkg --print-architecture).deb" ! -name '*dbgsym*' | sort)
+          mapfile -t debs < <(find /tmp -maxdepth 1 -type f -name "phone-kit_${VERSION}-*_$(dpkg --print-architecture).deb" ! -name '*dbgsym*' | sort)
           test "${#debs[@]}" -eq 1
           cp "${debs[0]}" /out/
           dpkg-deb --info "${debs[0]}"
           dpkg-deb --contents "${debs[0]}" > /tmp/pkg-files.txt
-          grep -q 'usr/bin/phone-cam-mic' /tmp/pkg-files.txt
+          grep -q 'usr/bin/phonekit' /tmp/pkg-files.txt
           apt-get install -y "${debs[0]}"
-          ldd /usr/bin/phone-cam-mic > /tmp/ldd.txt
+          ldd /usr/bin/phonekit > /tmp/ldd.txt
           cat /tmp/ldd.txt
           ! grep -q 'not found' /tmp/ldd.txt
           gst-inspect-1.0 webrtcbin > /dev/null
@@ -232,8 +232,8 @@ jobs:
           mapfile -t debs < <(find dist/deb -maxdepth 1 -type f -name '*.deb' | sort)
           test "${#rpms[@]}" -eq 1
           test "${#debs[@]}" -eq 1
-          [[ "$(basename "${rpms[0]}")" == phone-cam-mic-${VERSION}-*.fc45.x86_64.rpm ]]
-          [[ "$(basename "${debs[0]}")" == phone-cam-mic_${VERSION}-*_amd64.deb ]]
+          [[ "$(basename "${rpms[0]}")" == phone-kit-${VERSION}-*.fc45.x86_64.rpm ]]
+          [[ "$(basename "${debs[0]}")" == phone-kit_${VERSION}-*_amd64.deb ]]
 
           mkdir -p dist/packages
           cp "${rpms[0]}" "${debs[0]}" dist/packages/
@@ -249,8 +249,8 @@ jobs:
 
           ## 安装包（CI 云端构建）
 
-          - **Fedora 45（x86_64）**：\`phone-cam-mic-${VERSION}-1.fc45.x86_64.rpm\`
-          - **Ubuntu 26.10（amd64）**：\`phone-cam-mic_${VERSION}-1_amd64.deb\`
+          - **Fedora 45（x86_64）**：\`phone-kit-${VERSION}-1.fc45.x86_64.rpm\`
+          - **Ubuntu 26.10（amd64）**：\`phone-kit_${VERSION}-1_amd64.deb\`
           - \`SHA256SUMS\` 可用于下载后校验文件完整性。
 
           ### 直接安装（复制到终端执行）
@@ -275,7 +275,7 @@ jobs:
 
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release edit "$RELEASE_TAG" \
-              --title "phone-cam-mic ${VERSION}" \
+              --title "phone-kit ${VERSION}" \
               --notes-file dist/release-notes.md
             gh release upload "$RELEASE_TAG" --clobber \
               "dist/packages/${RPM_NAME}" \
@@ -283,7 +283,7 @@ jobs:
               dist/packages/SHA256SUMS
           else
             gh release create "$RELEASE_TAG" \
-              --title "phone-cam-mic ${VERSION}" \
+              --title "phone-kit ${VERSION}" \
               --notes-file dist/release-notes.md \
               --verify-tag \
               "dist/packages/${RPM_NAME}" \

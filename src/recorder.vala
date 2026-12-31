@@ -1,4 +1,4 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public class VideoRecorder : GLib.Object {
         private Gst.Pipeline? rec_pipeline = null;
@@ -35,15 +35,15 @@ namespace PhoneCamMic {
             DirUtils.create_with_parents (dir, 0755);
 
             string stamp = new DateTime.now_local ().format ("%Y%m%d-%H%M%S");
-            string file_path = Path.build_filename (dir, "phone-cam-mic-" + stamp + ".mp4");
+            string file_path = Path.build_filename (dir, "phone-kit-" + stamp + ".mp4");
             int n = 2;
             while (FileUtils.test (file_path, FileTest.EXISTS)) {
                 file_path = Path.build_filename (dir,
-                    "phone-cam-mic-" + stamp + "-" + n.to_string () + ".mp4");
+                    "phone-kit-" + stamp + "-" + n.to_string () + ".mp4");
                 n++;
             }
 
-            var pl = new Gst.Pipeline ("phone-cam-mic-record");
+            var pl = new Gst.Pipeline ("phone-kit-record");
             var src_el = Gst.ElementFactory.make ("appsrc", "rec-src");
             var conv = Gst.ElementFactory.make ("videoconvert", "rec-conv");
             Gst.Element? enc = Gst.ElementFactory.make ("x264enc", "rec-enc");
@@ -106,7 +106,7 @@ namespace PhoneCamMic {
         public void push_buffer (Gst.Buffer buf) {
             mtx.lock ();
             if (recording && rec_src != null) {
-                PhoneCamMic.src_push_buffer (rec_src, buf);
+                PhoneKit.src_push_buffer (rec_src, buf);
             }
             mtx.unlock ();
         }
@@ -125,7 +125,7 @@ namespace PhoneCamMic {
             mtx.unlock ();
 
             if (src != null) {
-                PhoneCamMic.src_end_of_stream (src);
+                PhoneKit.src_end_of_stream (src);
             }
 
             string err = "";

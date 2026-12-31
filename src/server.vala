@@ -1,4 +1,4 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public class HttpServer : GLib.Object {
         public string token;
@@ -36,7 +36,7 @@ namespace PhoneCamMic {
         }
 
         private void ensure_certificate () throws GLib.Error {
-            string dir = Path.build_filename (Environment.get_user_data_dir (), "phone-cam-mic");
+            string dir = Path.build_filename (Environment.get_user_data_dir (), "phone-kit");
             DirUtils.create_with_parents (dir, 0700);
             string cert_path = Path.build_filename (dir, "cert.pem");
             string key_path = Path.build_filename (dir, "key.pem");
@@ -45,8 +45,8 @@ namespace PhoneCamMic {
                 !FileUtils.test (key_path, FileTest.EXISTS)) {
                 string cmd = "openssl req -x509 -newkey rsa:2048 -sha256 -nodes " +
                              "-keyout '" + key_path + "' -out '" + cert_path + "' " +
-                             "-days 3650 -subj '/CN=phone-cam-mic' " +
-                             "-addext subjectAltName=DNS:phone-cam-mic";
+                             "-days 3650 -subj '/CN=phone-kit' " +
+                             "-addext subjectAltName=DNS:phone-kit";
                 int status = 0;
                 if (!Process.spawn_command_line_sync (cmd, null, null, out status) ||
                     Process.exit_status (status) != 0) {

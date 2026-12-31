@@ -1,4 +1,4 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     [CCode (cname = "ioctl", cheader_filename = "sys/ioctl.h")]
     private extern int c_ioctl (int fd, ulong request, ...);
@@ -19,7 +19,7 @@ namespace PhoneCamMic {
 
     /* 虚拟触摸板：把手机传来的相对位移/按键/滚轮写成 uinput 指针设备 */
     public class VirtualPad : GLib.Object {
-        public const string DEVICE_NAME = "phone-cam-mic touchpad";
+        public const string DEVICE_NAME = "phone-kit touchpad";
 
         private int fd = -1;
         private int64 last_fail_us = 0;

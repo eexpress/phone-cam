@@ -1,10 +1,10 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     /* 虚拟耳机：在 PipeWire 里挂一个 null sink，它会出现在系统「声音」设置里。
        耳机模式连接时把默认输出切到它、断开时切回原设备；采集它的 monitor 推给手机。 */
     public class VirtualEar : GLib.Object {
-        public const string SINK_NAME = "phone_cam_mic_out";
-        public const string SINK_DESC = "虚拟耳机（phone-cam-mic）";
+        public const string SINK_NAME = "phone_kit_out";
+        public const string SINK_DESC = "虚拟耳机（phone-kit）";
 
         private int module_id = -1;
 

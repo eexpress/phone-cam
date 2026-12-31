@@ -35,7 +35,7 @@ on_new_transceiver (GstElement *webrtcbin, GstWebRTCRTPTransceiver *tr, gpointer
 }
 
 char *
-phone_cam_mic_answer_offer_ex (GstElement *webrtcbin, const char *offer_sdp,
+phone_kit_answer_offer_ex (GstElement *webrtcbin, const char *offer_sdp,
                                gboolean sendonly, char **error_msg) {
     GstSDPMessage *sdp = NULL;
     if (gst_sdp_message_new (&sdp) != GST_SDP_OK || sdp == NULL) {
@@ -135,29 +135,29 @@ phone_cam_mic_answer_offer_ex (GstElement *webrtcbin, const char *offer_sdp,
 }
 
 char *
-phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
-    return phone_cam_mic_answer_offer_ex (webrtcbin, offer_sdp, FALSE, error_msg);
+phone_kit_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
+    return phone_kit_answer_offer_ex (webrtcbin, offer_sdp, FALSE, error_msg);
 }
 
-GstSample *phone_cam_mic_sink_pull_sample (GstElement *appsink) {
+GstSample *phone_kit_sink_pull_sample (GstElement *appsink) {
     return gst_app_sink_pull_sample (GST_APP_SINK (appsink));
 }
 
-GstFlowReturn phone_cam_mic_src_push_buffer (GstElement *appsrc, GstBuffer *buf) {
+GstFlowReturn phone_kit_src_push_buffer (GstElement *appsrc, GstBuffer *buf) {
     if (appsrc == NULL || buf == NULL) {
         return GST_FLOW_ERROR;
     }
     return gst_app_src_push_buffer (GST_APP_SRC (appsrc), gst_buffer_copy (buf));
 }
 
-void phone_cam_mic_src_end_of_stream (GstElement *appsrc) {
+void phone_kit_src_end_of_stream (GstElement *appsrc) {
     if (appsrc != NULL) {
         gst_app_src_end_of_stream (GST_APP_SRC (appsrc));
     }
 }
 
 int
-phone_cam_mic_fifo_open (const char *path) {
+phone_kit_fifo_open (const char *path) {
     int fd = open (path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (fd >= 0) {
 #ifdef F_SETPIPE_SZ
@@ -168,7 +168,7 @@ phone_cam_mic_fifo_open (const char *path) {
 }
 
 void
-phone_cam_mic_fifo_close (int fd) {
+phone_kit_fifo_close (int fd) {
     if (fd >= 0) {
         close (fd);
     }
@@ -203,7 +203,7 @@ write_all_regular (int fd, const void *data, size_t size) {
 }
 
 int
-phone_cam_mic_wav_open (const char *path) {
+phone_kit_wav_open (const char *path) {
     int fd = open (path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
     if (fd < 0) {
         return -1;
@@ -229,7 +229,7 @@ phone_cam_mic_wav_open (const char *path) {
 }
 
 void
-phone_cam_mic_wav_close (int fd) {
+phone_kit_wav_close (int fd) {
     if (fd < 0) {
         return;
     }
@@ -246,7 +246,7 @@ phone_cam_mic_wav_close (int fd) {
 }
 
 double
-phone_cam_mic_pull_and_write (int fd, GstElement *appsink, int rec_fd) {
+phone_kit_pull_and_write (int fd, GstElement *appsink, int rec_fd) {
     if (appsink == NULL) {
         return -1.0;
     }

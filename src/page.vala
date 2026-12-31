@@ -1,4 +1,4 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public static string build_page (string token) {
         return """<!DOCTYPE html>
@@ -6,7 +6,7 @@ namespace PhoneCamMic {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Phone Cam &amp; Mic</title>
+<title>Phone Kit</title>
 <style>
   body { margin:0; font-family:sans-serif; background:#111; color:#eee; text-align:center;
          display:flex; flex-direction:column; align-items:center; min-height:100vh; box-sizing:border-box;

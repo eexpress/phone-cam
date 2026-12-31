@@ -1,4 +1,4 @@
-namespace PhoneCamMic {
+namespace PhoneKit {
 
     public class QrMatrix : GLib.Object {
         public int size = 0;

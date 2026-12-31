@@ -44,14 +44,14 @@ def main() -> int:
             fail(f"{args.tag} 必须是注解标签（git tag -a），当前类型为 {kind or '缺失'}")
 
     meson = re.search(r"\bversion\s*:\s*'([^']+)'", read("meson.build"))
-    spec_version = re.search(r"^Version:\s*(\S+)\s*$", read("phone-cam-mic.spec"), re.M)
-    spec_release = re.search(r"^Release:\s*([^\s{%]+)", read("phone-cam-mic.spec"), re.M)
-    deb_changelog = re.search(r"^phone-cam-mic\s*\(([^)]+)\)", read("debian/changelog"), re.M)
+    spec_version = re.search(r"^Version:\s*(\S+)\s*$", read("phone-kit.spec"), re.M)
+    spec_release = re.search(r"^Release:\s*([^\s{%]+)", read("phone-kit.spec"), re.M)
+    deb_changelog = re.search(r"^phone-kit\s*\(([^)]+)\)", read("debian/changelog"), re.M)
 
     if not meson or meson.group(1) != version:
         fail(f"meson.build version 与 tag 不一致（tag={version}, meson={meson.group(1) if meson else None}）")
     if not spec_version or spec_version.group(1) != version:
-        fail("phone-cam-mic.spec Version 与 tag 不一致")
+        fail("phone-kit.spec Version 与 tag 不一致")
     if not spec_release or spec_release.group(1) != "1":
         fail(f"新 tag 发布要求 spec Release 为 1，当前为 {spec_release.group(1) if spec_release else None}")
     if not deb_changelog or deb_changelog.group(1) != f"{version}-1":

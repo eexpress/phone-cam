@@ -1,4 +1,12 @@
-phone-cam-mic (0.2.0-1) stonking; urgency=medium
+phone-kit (0.3.1-1) stonking; urgency=medium
+
+  * Rename project, package and executable to phone-kit / phonekit.
+  * Virtual devices renamed to phone_kit_in / phone_kit_out, legacy modules are cleaned at startup.
+  * Debug env vars renamed to PHONE_KIT_PRINT_URL / PHONE_KIT_DEBUG.
+
+ -- eexpress <eexpress@163.com>  Thu, 31 Dec 2026 12:00:00 +0800
+
+phone-kit (0.2.0-1) stonking; urgency=medium
 
   * Rename project and package to phone-cam-mic; merge microphone mode from phone-mic.
   * Phone page switches between camera and microphone without rescanning QR.
