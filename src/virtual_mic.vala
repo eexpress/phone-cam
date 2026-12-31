@@ -1,7 +1,9 @@
 namespace PhoneCamMic {
 
     public class VirtualMic : GLib.Object {
-        public const string SOURCE_NAME = "f45mic";
+        public const string SOURCE_NAME = "phone_cam_mic_in";
+        /* 实例名默认与常量一致；自测会改成 xxx_selftest，避免卸载正在运行的主程序模块 */
+        public string source_name { get; set; default = SOURCE_NAME; }
 
         public string fifo_path { get; private set; default = ""; }
         private string module_id = "";
@@ -37,8 +39,9 @@ namespace PhoneCamMic {
                     continue;
                 }
                 bool match = false;
-                foreach (string token in row.split (" ")) {
-                    if (token.strip () == "source_name=" + SOURCE_NAME) {
+                foreach (string token in row.replace ("\t", " ").split (" ")) {
+                    string tk = token.strip ();
+                    if (tk == "source_name=" + source_name || tk == "source_name=f45mic") {
                         match = true;
                         break;
                     }
@@ -53,6 +56,29 @@ namespace PhoneCamMic {
             }
         }
 
+        /* 当前有哪些真实输入源（排除 monitor 与本程序的虚拟麦） */
+        private string pick_fallback_source () throws GLib.Error {
+            var listing = run_pactl ({ "list", "short", "sources" });
+            foreach (string line in listing.split ("\n")) {
+                var cols = line.split ("\t");
+                if (cols.length < 2) continue;
+                string nm = cols[1].strip ();
+                if (nm == "" || nm == source_name || nm == SOURCE_NAME || nm.has_suffix (".monitor")) continue;
+                return nm;
+            }
+            return "";
+        }
+
+        private bool source_exists (string name) throws GLib.Error {
+            if (name == "") return false;
+            var listing = run_pactl ({ "list", "short", "sources" });
+            foreach (string line in listing.split ("\n")) {
+                var cols = line.split ("\t");
+                if (cols.length >= 2 && cols[1].strip () == name) return true;
+            }
+            return false;
+        }
+
         public void start () throws GLib.Error {
             if (active) {
                 return;
@@ -60,7 +86,7 @@ namespace PhoneCamMic {
 
             // 必须在 load-module 之前记录原默认源
             previous_default = run_pactl ({ "get-default-source" });
-            if (previous_default == SOURCE_NAME) {
+            if (previous_default == source_name) {
                 previous_default = "";
             }
 
@@ -70,7 +96,7 @@ namespace PhoneCamMic {
             }
             string dir = Path.build_filename (base_dir, "phone-cam-mic");
             DirUtils.create_with_parents (dir, 0700);
-            fifo_path = Path.build_filename (dir, "f45mic.pcm");
+            fifo_path = Path.build_filename (dir, source_name + ".pcm");
 
             if (FileUtils.test (fifo_path, FileTest.EXISTS)) {
                 Posix.unlink (fifo_path);
@@ -81,10 +107,22 @@ namespace PhoneCamMic {
 
             remove_stale_modules ();
 
-            string desc_prop = "device.description=" + SOURCE_NAME;
+            /* 清理掉旧模块后，原默认源可能已不存在（例如老名字 f45mic），
+               必须换成一个真实存在的输入源，否则整机默认输入会指向空气。 */
+            if (previous_default != "" && !source_exists (previous_default)) {
+                string fb = pick_fallback_source ();
+                if (fb != "") {
+                    previous_default = fb;
+                    set_default_named (fb);
+                } else {
+                    previous_default = "";
+                }
+            }
+
+            string desc_prop = "device.description=虚拟麦克风（phone-cam-mic）";
             string[] load_args = {
                 "load-module", "module-pipe-source",
-                "source_name=" + SOURCE_NAME,
+                "source_name=" + source_name,
                 "source_properties=" + desc_prop,
                 "format=s16le", "rate=48000", "channels=1",
                 "file=" + fifo_path
@@ -99,14 +137,16 @@ namespace PhoneCamMic {
             module_id = mid;
             active = true;
             // 加载 module-pipe-source 会自动把新虚拟源设为默认，这里恢复成进入前的原默认输入
-            if (previous_default != "" && previous_default != SOURCE_NAME) {
+            if (previous_default != "" && previous_default != source_name) {
                 set_default_named (previous_default);
                 // WirePlumber 异步按优先级重算默认源（pipe-source 默认优先级偏高），
                 // 500ms 后再恢复一次，保证扫码空闲页不抢占原麦克风
                 GLib.Timeout.add (500, () => {
-                    if (active) {
-                        restore_default ();
-                    }
+                    if (active) restore_default ();
+                    return false;
+                });
+                GLib.Timeout.add (1600, () => {
+                    if (active) restore_default ();
                     return false;
                 });
             }
@@ -127,13 +167,31 @@ namespace PhoneCamMic {
             } catch (GLib.Error ignored) {}
         }
 
+        /* 设备热插拔/模块加载会让 WirePlumber 异步重算默认源，偶尔把虚拟麦顶成默认输入。
+           这里做一次廉价的守护：空闲时若发现默认输入被顶掉了，就恢复用户原来的输入。 */
+        public void guard_default () {
+            if (!active || keep_default) return;
+            if (previous_default == "" || previous_default == source_name) return;
+            try {
+                var cur = run_pactl ({ "get-default-source" });
+                if (cur == source_name) {
+                    set_default_named (previous_default);
+                }
+            } catch (GLib.Error ignored) {}
+        }
+
+        /* 用户在麦克风模式里主动把虚拟麦设为默认输入时置位，延迟恢复不得覆盖它 */
+        private bool keep_default = false;
+
         public void set_default () {
             if (!active) return;
-            set_default_named (SOURCE_NAME);
+            keep_default = true;
+            set_default_named (source_name);
         }
 
         public void restore_default () {
-            if (previous_default != "" && previous_default != SOURCE_NAME) {
+            if (keep_default) return;
+            if (previous_default != "" && previous_default != source_name) {
                 set_default_named (previous_default);
             }
         }
@@ -142,6 +200,7 @@ namespace PhoneCamMic {
             if (!active) {
                 return;
             }
+            keep_default = false;
             restore_default ();
             if (module_id != "") {
                 try { run_pactl ({ "unload-module", module_id }); } catch (GLib.Error ignored) {}

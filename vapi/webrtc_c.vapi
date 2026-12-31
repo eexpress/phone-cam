@@ -3,6 +3,9 @@ namespace PhoneCamMic {
     [CCode (cname = "phone_cam_mic_answer_offer")]
     public static string? answer_offer (Gst.Element webrtcbin, string offer_sdp, out string? error_msg);
 
+    [CCode (cname = "phone_cam_mic_answer_offer_ex")]
+    public static string? answer_offer_ex (Gst.Element webrtcbin, string offer_sdp, bool sendonly, out string? error_msg);
+
     [CCode (cname = "phone_cam_mic_sink_pull_sample")]
     public static Gst.Sample? sink_pull_sample (Gst.Element appsink);
 

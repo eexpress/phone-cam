@@ -19,6 +19,8 @@ vala_sources = files(
   'src/page.vala',
   'src/server.vala',
   'src/virtual_mic.vala',
+  'src/virtual_ear.vala',
+  'src/virtual_pad.vala',
   'src/recorder.vala',
   'src/main.vala',
 )
@@ -39,4 +41,8 @@ install_data('data/io.github.eexpress.PhoneCamMic.desktop',
 )
 install_data('data/icons/hicolor/scalable/apps/io.github.eexpress.PhoneCamMic.svg',
   install_dir : get_option('datadir') / 'icons/hicolor/scalable/apps',
+)
+
+install_data('data/70-phone-cam-mic-uinput.rules',
+  install_dir : get_option('prefix') / 'lib' / 'udev' / 'rules.d',
 )

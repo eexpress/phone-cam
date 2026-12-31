@@ -1,0 +1,2 @@
+# 允许当前登录用户写入 /dev/uinput：手机当电脑触摸板（虚拟指针设备）需要
+KERNEL=="uinput", GROUP="input", MODE="0660", TAG+="uaccess"

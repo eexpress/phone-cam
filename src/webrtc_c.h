@@ -10,6 +10,12 @@ G_BEGIN_DECLS
  */
 char *phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg);
 
+/* 同上，但 sendonly 为 TRUE 时把所有 transceiver 的方向改成 sendonly（耳机模式：
+ * 电脑发、手机收）。方向必须在 create-answer 之前设好，所以由 C 侧在
+ * set-remote-description 期间通过 on-new-transceiver 完成。 */
+char *phone_cam_mic_answer_offer_ex (GstElement *webrtcbin, const char *offer_sdp,
+                                     gboolean sendonly, char **error_msg);
+
 GstSample *phone_cam_mic_sink_pull_sample (GstElement *appsink);
 GstFlowReturn phone_cam_mic_src_push_buffer (GstElement *appsrc, GstBuffer *buf);
 void phone_cam_mic_src_end_of_stream (GstElement *appsrc);

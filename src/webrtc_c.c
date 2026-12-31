@@ -23,8 +23,20 @@ set_err (char **error_msg, const char *msg) {
     }
 }
 
+/* 远端 offer 建立 transceiver 时回调：耳机模式需要把方向改成 sendonly（电脑发、手机收） */
+static void
+on_new_transceiver (GstElement *webrtcbin, GstWebRTCRTPTransceiver *tr, gpointer user_data) {
+    gboolean sendonly = GPOINTER_TO_INT (user_data) != 0;
+    (void) webrtcbin;
+    if (sendonly) {
+        g_object_set (G_OBJECT (tr), "direction",
+                      GST_WEBRTC_RTP_TRANSCEIVER_DIRECTION_SENDONLY, NULL);
+    }
+}
+
 char *
-phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
+phone_cam_mic_answer_offer_ex (GstElement *webrtcbin, const char *offer_sdp,
+                               gboolean sendonly, char **error_msg) {
     GstSDPMessage *sdp = NULL;
     if (gst_sdp_message_new (&sdp) != GST_SDP_OK || sdp == NULL) {
         set_err (error_msg, "sdp new failed");
@@ -40,6 +52,9 @@ phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char *
 
     GstWebRTCSessionDescription *offer =
         gst_webrtc_session_description_new (GST_WEBRTC_SDP_TYPE_OFFER, sdp);
+    /* 必须在 set-remote-description 之前连上，transceiver 是在那一步生成的 */
+    g_signal_connect (webrtcbin, "on-new-transceiver",
+                      G_CALLBACK (on_new_transceiver), GINT_TO_POINTER (sendonly ? 1 : 0));
     GstPromise *promise = gst_promise_new ();
     g_signal_emit_by_name (webrtcbin, "set-remote-description", offer, promise);
     GstPromiseResult pr1 = gst_promise_wait (promise);
@@ -117,6 +132,11 @@ phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char *
     gst_webrtc_session_description_free (local_desc);
     if (out == NULL || strstr (out, "m=") == NULL || strstr (out, "a=candidate:") == NULL) { if (out) g_free (out); set_err (error_msg, "answer SDP incomplete (no media or candidate)"); return NULL; }
     return out;
+}
+
+char *
+phone_cam_mic_answer_offer (GstElement *webrtcbin, const char *offer_sdp, char **error_msg) {
+    return phone_cam_mic_answer_offer_ex (webrtcbin, offer_sdp, FALSE, error_msg);
 }
 
 GstSample *phone_cam_mic_sink_pull_sample (GstElement *appsink) {
